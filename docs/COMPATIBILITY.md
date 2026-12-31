@@ -1,32 +1,13 @@
-# Official Friday Night Funkin' 0.8.x compatibility
+# Compatibility contract
 
-DEAD AIR targets the official game's Polymod API compatibility window:
+DEAD AIR targets the official Friday Night Funkin' 0.8.x desktop release family.
 
-```text
->=0.8.0 <0.9.0
-```
+- `_polymod_meta.json`: `api_version` stays at `0.8.0`.
+- Song metadata: official `2.2.x` schema family; this prototype uses `2.2.4`.
+- Song chart: official `2.0.x` schema family; this prototype uses `2.0.0`.
+- Story levels: `data/levels/<level-id>.json`, format version `1.0.0`.
+- Song files: `data/songs/<song-id>/<song-id>-metadata.json`, `<song-id>-chart.json`, and `songs/<song-id>/Inst.ogg`.
 
-The mod metadata uses `"api_version": "0.8.0"`. This is intentional: the official 0.8.x game line uses the 0.8.0 mod API compatibility rule for this release family.
+Do not add Psych Engine `pack.json`, Psych Lua gameplay scripts, or `data/weeks` structures. Do not patch, replace, or bundle the official game executable.
 
-## Required conventions
-
-- Root metadata filename: `_polymod_meta.json`.
-- Custom levels: `data/levels/<level-id>.json`.
-- Song metadata and chart: `data/songs/<song-id>/<song-id>-metadata.json` and `<song-id>-chart.json`.
-- Song audio: `songs/<song-id>/`.
-- Custom content is loaded by the official Polymod system; do not edit or bundle the game executable.
-
-## Explicit exclusions
-
-The project must not introduce Psych Engine-specific files such as `pack.json`, `mods/<mod>/data/weeks/`, Psych Lua scripts, or Psych chart layouts. Do not add dependencies on a community engine fork.
-
-## Test matrix
-
-| Game | Target |
-|---|---|
-| Official FNF 0.8.0 | Supported API range |
-| Official FNF 0.8.1 | Supported API range |
-| Official FNF 0.8.x patches | Supported when the game reports API 0.8.x |
-| FNF 0.9.0 or newer | Not targeted by this compatibility contract |
-
-Always perform an in-game smoke test on the exact official game build before publishing a release.
+Automated checks validate project data and required assets. A real in-game smoke test must still be performed on each target official 0.8.x desktop build before declaring a release fully verified.
