@@ -17,7 +17,7 @@ A standalone **Friday Night Funkin'** mod built for the official game, using its
 ## Install
 
 1. Run the official FNF 0.8.x desktop game once so it creates its `mods` directory.
-2. Copy this repository folder into that directory. The final path should look like `<FNF installation>/mods/DEAD-AIR/_polymod_meta.json`.
+2. Copy this repository folder into that directory. The final path should look like `<FNF installation>/mods/dead-air-fnf/_polymod_meta.json` (the folder name may be changed, as long as the metadata file stays directly inside it).
 3. Restart the game. If your build has an in-game mod manager, enable **DEAD AIR** there.
 
 Do not place another wrapper folder between `mods` and `_polymod_meta.json`.
