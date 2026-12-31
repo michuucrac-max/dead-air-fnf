@@ -49,7 +49,7 @@ async function findJsonFiles(directory) {
 const metadataPath = path.join(root, "_polymod_meta.json");
 const metadata = await readJson(metadataPath, "_polymod_meta.json");
 
-if (metadata) {
+if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
   if (typeof metadata.title !== "string" || !metadata.title.trim()) {
     error('Metadata field "title" must be a non-empty string.');
   }
@@ -61,10 +61,12 @@ if (metadata) {
   }
   if (
     typeof metadata.mod_version !== "string" ||
-    !/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(metadata.mod_version)
+    !/^[0-9]+[.][0-9]+[.][0-9]+(?:-[0-9A-Za-z.-]+)?(?:[+][0-9A-Za-z.-]+)?$/.test(metadata.mod_version)
   ) {
     error('Metadata "mod_version" must be a valid SemVer version.');
   }
+} else if (metadata !== null) {
+  error('Metadata root must be a JSON object.');
 }
 
 const dataDir = path.join(root, "data");
@@ -74,10 +76,8 @@ for (const filePath of jsonFiles) {
   await readJson(filePath, path.relative(root, filePath));
 }
 
-const levelFiles = jsonFiles.filter((filePath) =>
-  path.relative(path.join(root, "data", "levels"), filePath).startsWith("")
-  && filePath.includes(`${path.sep}data${path.sep}levels${path.sep}`)
-);
+const levelsDir = path.join(root, "data", "levels");
+const levelFiles = jsonFiles.filter((filePath) => path.dirname(filePath) === levelsDir);
 
 if (errors.length > 0) {
   console.error("DEAD AIR validation failed:");
