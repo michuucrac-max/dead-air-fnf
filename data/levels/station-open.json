@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "name": "STATION OPEN",
+  "titleAsset": "storymenu/titles/station-open",
+  "background": "#101A2A",
+  "songs": ["dialtone"],
+  "visible": true,
+  "props": []
+}
