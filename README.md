@@ -1,14 +1,16 @@
 # DEAD AIR
 
-An independent **Friday Night Funkin'** mod for the official game's **0.8.x** release family. DEAD AIR uses the official V-Slice / Polymod content format; it is not a Psych Engine mod.
+An independent **Friday Night Funkin'** mod for the official game's **0.8.x** desktop release family. DEAD AIR uses the official V-Slice / Polymod content format; it is not a Psych Engine mod.
 
-## Current build: 0.1.1 — First playable prototype
+## Downloadable prototype: 0.1.1
 
-Included:
-- **STATION OPEN** — the first visible Story Mode level.
-- **Dialtone** — an original 110 BPM instrumental, with Easy, Normal and Hard charts.
-- An original mod browser icon and Story Mode title graphic.
-- A dependency-free local validation script.
+The complete installable package is distributed as **DEAD-AIR-v0.1.1.zip**. It contains:
+- **STATION OPEN** — first visible Story Mode level.
+- **Dialtone** — an original 110 BPM instrumental with Easy, Normal and Hard charts.
+- Original mod browser icon and Story Mode title artwork.
+- A local validator and compatibility notes.
+
+The GitHub source repository contains the metadata, chart/level JSON, documentation and validation workflow. Binary audio and artwork are included in the complete ZIP package linked from the project handoff, and may be added to the repository later.
 
 The prototype temporarily uses the game's built-in BF, GF, Dad and `mainStage` assets. Marlow's original character, radio-station stage, vocals, cutscenes and later songs are not included yet.
 
@@ -22,20 +24,20 @@ The prototype temporarily uses the game's built-in BF, GF, Dad and `mainStage` a
 
 ## Install
 
-1. Download and extract the ZIP.
+1. Download and extract `DEAD-AIR-v0.1.1.zip`.
 2. Copy the **`DEAD-AIR`** folder into the official game's `mods` folder.
 3. Confirm `_polymod_meta.json` is directly inside `mods/DEAD-AIR/`.
 4. Launch FNF and enable DEAD AIR from the Mods menu, if your build displays it.
 
 ## Validate
 
-With Node.js 20 or newer:
+With Node.js 20 or newer, run:
 
 ```sh
 node tools/validate-mod.mjs
 ```
 
-The validator checks metadata, schema versions, chart notes, level-to-song references, PNG assets and OGG audio. It does not replace a manual in-game test.
+The validator checks metadata, schema versions, chart notes, level-to-song references, and binary signatures when the media files are present. A real in-game smoke test must still be performed on each target official 0.8.x desktop build.
 
 ## Next milestones
 
@@ -46,4 +48,4 @@ The validator checks metadata, schema versions, chart notes, level-to-song refer
 
 ## Credits and notices
 
-DEAD AIR is an independent fan-made project, not affiliated with or endorsed by The Funkin' Crew. Friday Night Funkin' and its original assets remain the property of their respective owners. This repository does not redistribute base-game assets. The custom audio and artwork in this prototype were created for DEAD AIR.
+DEAD AIR is an independent fan-made project, not affiliated with or endorsed by The Funkin' Crew. Friday Night Funkin' and its original assets remain the property of their respective owners. This project does not redistribute base-game assets. The custom audio and artwork in the downloadable prototype were created for DEAD AIR.
