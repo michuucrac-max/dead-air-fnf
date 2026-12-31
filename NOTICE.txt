@@ -1,0 +1,3 @@
+DEAD AIR is an independent fan-made Friday Night Funkin' mod and is not affiliated with or endorsed by The Funkin' Crew.
+Friday Night Funkin' and its original characters and assets remain the property of their respective owners. This repository does not redistribute base-game assets.
+The custom audio and artwork included in this prototype were created for DEAD AIR.
