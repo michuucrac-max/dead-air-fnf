@@ -1,92 +1,91 @@
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { access, readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
+const exists = async (file) => access(path.join(root, file)).then(() => true).catch(() => false);
+const readJson = async (file) => {
+  try { return JSON.parse(await readFile(path.join(root, file), 'utf8')); }
+  catch (error) { errors.push(`${file}: ${error.message}`); return null; }
+};
 
-function error(message) {
-  errors.push(message);
-}
-
-async function readJson(filePath, label) {
-  try {
-    const raw = await readFile(filePath, "utf8");
-    return JSON.parse(raw);
-  } catch (cause) {
-    error(`${label}: ${cause.message}`);
-    return null;
-  }
-}
-
-async function findJsonFiles(directory) {
-  const found = [];
-
+async function listJson(dir) {
+  const results = [];
   async function walk(current) {
-    let entries;
-    try {
-      entries = await readdir(current, { withFileTypes: true });
-    } catch (cause) {
-      if (cause.code === "ENOENT") return;
-      error(`Cannot read ${path.relative(root, current)}: ${cause.message}`);
-      return;
-    }
-
-    for (const entry of entries) {
-      const fullPath = path.join(current, entry.name);
-      if (entry.isDirectory()) {
-        await walk(fullPath);
-      } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".json")) {
-        found.push(fullPath);
-      }
+    let items;
+    try { items = await readdir(path.join(root, current), { withFileTypes: true }); }
+    catch (error) { if (error.code !== 'ENOENT') errors.push(`${current}: ${error.message}`); return; }
+    for (const item of items) {
+      const rel = path.posix.join(current, item.name);
+      if (item.isDirectory()) await walk(rel);
+      else if (item.isFile() && item.name.endsWith('.json')) results.push(rel);
     }
   }
-
-  await walk(directory);
-  return found;
+  await walk(dir);
+  return results;
 }
 
-const metadataPath = path.join(root, "_polymod_meta.json");
-const metadata = await readJson(metadataPath, "_polymod_meta.json");
-
-if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
-  if (typeof metadata.title !== "string" || !metadata.title.trim()) {
-    error('Metadata field "title" must be a non-empty string.');
-  }
-  if (typeof metadata.description !== "string" || !metadata.description.trim()) {
-    error('Metadata field "description" must be a non-empty string.');
-  }
-  if (metadata.api_version !== "0.8.0") {
-    error('Metadata "api_version" must stay at "0.8.0" for the official FNF 0.8.x API range.');
-  }
-  if (
-    typeof metadata.mod_version !== "string" ||
-    !/^[0-9]+[.][0-9]+[.][0-9]+(?:-[0-9A-Za-z.-]+)?(?:[+][0-9A-Za-z.-]+)?$/.test(metadata.mod_version)
-  ) {
-    error('Metadata "mod_version" must be a valid SemVer version.');
-  }
-} else if (metadata !== null) {
-  error('Metadata root must be a JSON object.');
+const meta = await readJson('_polymod_meta.json');
+if (meta) {
+  if (meta.api_version !== '0.8.0') errors.push('api_version must be 0.8.0 for official FNF 0.8.x.');
+  if (typeof meta.title !== 'string' || !meta.title.trim()) errors.push('title must be a non-empty string.');
+  if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(meta.mod_version ?? '')) errors.push('mod_version must be valid SemVer.');
 }
+const allJson = await listJson('data');
+for (const file of allJson) await readJson(file);
 
-const dataDir = path.join(root, "data");
-const jsonFiles = await findJsonFiles(dataDir);
+const icon = await readFile(path.join(root, '_polymod_icon.png')).catch(() => null);
+if (!icon || icon.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') errors.push('_polymod_icon.png is missing or is not a PNG.');
+if (await exists('pack.json')) errors.push('pack.json is a Psych Engine manifest and is not allowed.');
+if (await exists('data/weeks')) errors.push('data/weeks is a Psych Engine layout; official levels belong in data/levels.');
 
-for (const filePath of jsonFiles) {
-  await readJson(filePath, path.relative(root, filePath));
+const songMeta = await readJson('data/songs/dialtone/dialtone-metadata.json');
+const songChart = await readJson('data/songs/dialtone/dialtone-chart.json');
+if (songMeta) {
+  if (!/^2\\.2\\.\\d+$/.test(songMeta.version ?? '')) errors.push('Dialtone metadata must use the official 2.2.x format.');
+  if (songMeta.timeFormat !== 'ms') errors.push('Dialtone must use milliseconds as its time format.');
+  if (!Array.isArray(songMeta.timeChanges) || songMeta.timeChanges.length === 0 || songMeta.timeChanges[0].t !== 0 || !(songMeta.timeChanges[0].bpm > 0)) errors.push('Dialtone must define an initial BPM change at t=0.');
+  if (!Array.isArray(songMeta.playData?.difficulties) || songMeta.playData.difficulties.length === 0) errors.push('Dialtone must declare at least one difficulty.');
 }
+if (songChart && songMeta) {
+  if (!/^2\\.0\\.\\d+$/.test(songChart.version ?? '')) errors.push('Dialtone chart must use the official 2.0.x format.');
+  if (!Array.isArray(songChart.events)) errors.push('Dialtone chart events must be an array.');
+  if (!songChart.scrollSpeed || typeof songChart.scrollSpeed !== 'object') errors.push('Dialtone chart must define scrollSpeed.');
+  for (const difficulty of songMeta.playData?.difficulties ?? []) {
+    const notes = songChart.notes?.[difficulty];
+    if (!Array.isArray(notes)) { errors.push(`Dialtone is missing notes for difficulty: ${difficulty}.`); continue; }
+    let previousTime = -Infinity;
+    for (let i = 0; i < notes.length; i++) {
+      const note = notes[i];
+      if (!Number.isFinite(note.t) || !Number.isInteger(note.d) || note.d < 0 || note.d > 7) { errors.push(`Dialtone ${difficulty} note ${i} has an invalid time or lane.`); break; }
+      if (note.t < previousTime) { errors.push(`Dialtone ${difficulty} notes are not sorted by time.`); break; }
+      if (note.l !== undefined && (!Number.isFinite(note.l) || note.l < 0)) { errors.push(`Dialtone ${difficulty} note ${i} has an invalid hold length.`); break; }
+      previousTime = note.t;
+    }
+  }
+}
+const ogg = await readFile(path.join(root, 'songs/dialtone/Inst.ogg')).catch(() => null);
+if (!ogg || ogg.subarray(0, 4).toString('ascii') !== 'OggS') errors.push('songs/dialtone/Inst.ogg is missing or is not an OGG file.');
 
-const levelsDir = path.join(root, "data", "levels");
-const levelFiles = jsonFiles.filter((filePath) => path.dirname(filePath) === levelsDir);
-
-if (errors.length > 0) {
-  console.error("DEAD AIR validation failed:");
-  for (const message of errors) console.error(`- ${message}`);
+const level = await readJson('data/levels/station-open.json');
+if (level) {
+  if (!Array.isArray(level.songs) || level.songs.length === 0) errors.push('STATION OPEN must reference at least one song.');
+  for (const songId of level.songs ?? []) {
+    if (!await exists(`data/songs/${songId}/${songId}-metadata.json`)) errors.push(`Level song ${songId} has no metadata.`);
+    if (!await exists(`data/songs/${songId}/${songId}-chart.json`)) errors.push(`Level song ${songId} has no chart.`);
+    if (!await exists(`songs/${songId}/Inst.ogg`)) errors.push(`Level song ${songId} has no instrumental.`);
+  }
+  if (level.titleAsset && !await exists(`images/${level.titleAsset}.png`)) errors.push('STATION OPEN title artwork is missing.');
+}
+if (errors.length) {
+  console.error('DEAD AIR validation failed:');
+  for (const error of errors) console.error(`- ${error}`);
   process.exitCode = 1;
 } else {
-  console.log("DEAD AIR metadata and JSON files are valid.");
-  console.log(`Parsed ${jsonFiles.length} JSON file(s) under data/.`);
-  if (levelFiles.length === 0) {
-    console.log("No Story Mode levels yet; the mod shell is ready, but no custom song is playable yet.");
-  }
+  console.log('DEAD AIR validation passed.');
+  console.log(`- API ${meta.api_version}; mod ${meta.mod_version}`);
+  console.log(`- Parsed ${allJson.length} JSON files`);
+  console.log(`- Dialtone difficulties: ${songMeta.playData.difficulties.join(', ')}`);
+  console.log(`- OGG: ${ogg.length} bytes; level and title asset are present`);
 }
